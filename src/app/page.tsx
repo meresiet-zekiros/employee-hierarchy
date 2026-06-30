@@ -73,6 +73,7 @@ function StructuralWorkspace() {
     return 'Operations';
   };
 
+  // ✅ FIX 2: Robust recursive filtering that keeps parents if children match
   const filteredTree = useMemo(() => {
     if (!tree) return [];
     
@@ -84,13 +85,19 @@ function StructuralWorkspace() {
       const matchesDept =
         !departmentFilter || getDepartmentFromTitle(node.name) === departmentFilter;
       
-      if (!matchesSearch || !matchesDept) return null;
-      
+      const isCurrentMatch = matchesSearch && matchesDept;
+
+      // Recursively filter children first
       const filteredChildren = node.children
         ?.map(filterNode)
         .filter((n): n is Position => n !== null);
       
-      return { ...node, children: filteredChildren };
+      // Keep node if IT matches OR if any of its CHILDREN match
+      if (isCurrentMatch || (filteredChildren && filteredChildren.length > 0)) {
+        return { ...node, children: filteredChildren };
+      }
+      
+      return null;
     };
     
     return tree.map(filterNode).filter((n): n is Position => n !== null);
@@ -110,11 +117,13 @@ function StructuralWorkspace() {
     setModalOpened(true);
   };
 
+  // ✅ FIX 1: Edit now opens the MODAL, not the detail panel
   const handleOpenEdit = (node: Position) => {
     setEditTarget(node);
     setSelectedPosition(node);
     setTargetParentId(node.parentId);
-    setDetailPanelOpen(true);
+    setDetailPanelOpen(false); // Close side panel
+    setModalOpened(true);      // Open edit form modal
   };
 
   const handleDeleteNodeSafely = async (id: string) => {
@@ -371,14 +380,20 @@ function StructuralWorkspace() {
             </div>
           </div>
         ) : (
-          /* List View Fallback */
+          /* ✅ FIX 3: List View now respects BOTH search query AND department filter */
           <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-sm overflow-hidden">
             <div className="divide-y divide-slate-200 dark:divide-slate-700">
               {flatPositions
-                .filter((p) =>
-                  p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                  p.description?.toLowerCase().includes(searchQuery.toLowerCase())
-                )
+                .filter((p) => {
+                  const matchesSearch =
+                    p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    p.description?.toLowerCase().includes(searchQuery.toLowerCase());
+                  
+                  const matchesDept =
+                    !departmentFilter || getDepartmentFromTitle(p.name) === departmentFilter;
+
+                  return matchesSearch && matchesDept;
+                })
                 .map((position) => (
                   <div
                     key={position.id}

@@ -1,12 +1,12 @@
 @import "tailwindcss";
 @variant dark (&:where(.dark, .dark *));
 
-/* CSS Variables for connectors */
+
 :root {
-  --color-connector: #cbd5e1; /* slate-300 */
+  --color-connector: #cbd5e1; 
 }
 
-/* Dark mode variables - only applied when .dark class is present */
+
 :root.dark {
   --color-connector: #475569; /* slate-600 */
 }
